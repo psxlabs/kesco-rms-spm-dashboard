@@ -373,7 +373,7 @@
     </div>
   </div>
   <div class="hint-bar">
-    Tip: Click any KPI card, chart slice, division/channel bar, or table count to inspect the underlying records and download CSV or XLSX for that exact figure.
+    Tip: Click any KPI card, chart slice, division/channel bar, or Date-wise Summary count (including SPM Logs &amp; MDM Master) to inspect complete records and download CSV or XLSX for that exact figure.
   </div>
 
   <div class="kpis" id="kpi-grid"></div>
@@ -521,7 +521,8 @@ let MODAL_STATE = { title: '', filename: 'export', cols: [], allRows: [], filter
 const TEXT_ID_COLS = new Set([
   'ACCT_ID', 'RECP_NO', 'EXT_REFERENCE_ID', 'EXT_TRANSMIT_ID',
   'COMBINED_REQUEST_ID', 'SERIAL_NBR', 'consumer_no', 'meter_id',
-  'translogid', 'transsessionid'
+  'translogid', 'transuserid', 'transsessionid', 'id', 'config_id',
+  'client_id', 'substation_code', 'feeder_code', 'dt_code', 'uan'
 ]);
 const NUMERIC_COLS = new Set([
   'TOTAL_AMT', 'SANCTION_LOAD_KW', 'GAP_Amount_INR', 'GAP_Count',
@@ -742,6 +743,32 @@ function getSubset(spec) {
       rows
     };
   }
+  if (spec.type === 'date_spm_logs') {
+    const idxMap = CURRENT_DATA.date_maps?.spm_logs || {};
+    const indices = idxMap[spec.date];
+    const rows = Array.isArray(indices)
+      ? indices.map(i => ds.spm_logs.rows[i]).filter(Boolean)
+      : ds.spm_logs.rows;
+    return {
+      title: `SPM Logs — ${spec.date}`,
+      filename: `GAP_SPM_Logs_${spec.date}`,
+      cols: ds.spm_logs.cols,
+      rows
+    };
+  }
+  if (spec.type === 'date_master_meters') {
+    const idxMap = CURRENT_DATA.date_maps?.master_meters || {};
+    const indices = idxMap[spec.date];
+    const rows = Array.isArray(indices)
+      ? indices.map(i => ds.master_meters.rows[i]).filter(Boolean)
+      : ds.master_meters.rows;
+    return {
+      title: `MDM Master — ${spec.date}`,
+      filename: `GAP_MDM_Master_${spec.date}`,
+      cols: ds.master_meters.cols,
+      rows
+    };
+  }
   return { title: 'Records', filename: 'export', cols: [], rows: [] };
 }
 
@@ -793,7 +820,8 @@ function renderModalTable() {
   const total = filteredRows.length;
   const amt = sumAmount(cols, filteredRows);
   document.getElementById('modal-sub').textContent =
-    `${fmtNum(total)} record(s)` + (amt !== null ? `  |  Total Amount: ₹${fmtInr(amt)}` : '');
+    `${fmtNum(total)} record(s) | ${cols.length} column(s)` +
+    (amt !== null ? `  |  Total Amount: ₹${fmtInr(amt)}` : '');
 
   document.getElementById('modal-thead').innerHTML =
     '<tr>' + cols.map(c => `<th>${esc(c)}</th>`).join('') + '</tr>';
@@ -1082,8 +1110,8 @@ function renderDashboard(data) {
       <td class="num"><span class="cell-link warn" onclick='openModal(${JSON.stringify({ type: "date_gap", date: r.Date })})'>${fmtNum(r.GAP_Count)}</span></td>
       <td class="num">${r.GAP_Percent.toFixed(2)}%</td>
       <td class="num">₹${fmtInr(r.GAP_Amount_INR)}</td>
-      <td class="num"><span class="cell-link" onclick="openModalByKey('spm_logs')">${fmtNum(r.SPM_Log_Rows)}</span></td>
-      <td class="num"><span class="cell-link" onclick="openModalByKey('master_meters')">${fmtNum(r.Master_Meters_Found)}</span></td>
+      <td class="num"><span class="cell-link" onclick='openModal(${JSON.stringify({ type: "date_spm_logs", date: r.Date })})'>${fmtNum(r.SPM_Log_Rows)}</span></td>
+      <td class="num"><span class="cell-link" onclick='openModal(${JSON.stringify({ type: "date_master_meters", date: r.Date })})'>${fmtNum(r.Master_Meters_Found)}</span></td>
       <td class="num"><span class="cell-link warn" onclick='openModal(${JSON.stringify({ type: "date_missing", date: r.Date })})'>${fmtNum(r.Missing_In_Master)}</span></td>
     </tr>
   `).join('');
