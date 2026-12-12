@@ -654,7 +654,7 @@ function getSubset(spec) {
   const tag = CURRENT_DATA.meta.date_tag;
 
   if (spec.type === 'rms_all') {
-    return { title: `All Filtered RMS Transactions (${tag})`, filename: `RMS_All_${tag}`, cols: ds.rms_all.cols, rows: ds.rms_all.rows };
+    return { title: `All Genus RMS Transactions (${tag})`, filename: `RMS_All_${tag}`, cols: ds.rms_all.cols, rows: ds.rms_all.rows };
   }
   if (spec.type === 'matched') {
     const idx = colIndex(ds.rms_all, 'STATUS');
@@ -724,7 +724,7 @@ function getSubset(spec) {
       if (spec.type === 'date_gap') return r[iSt] === 'GAP';
       return true;
     });
-    const labelMap = { date_rms: 'Filtered RMS', date_matched: 'Matched in SPM', date_gap: 'GAP Records' };
+    const labelMap = { date_rms: 'Genus RMS', date_matched: 'Matched in SPM', date_gap: 'GAP Records' };
     return {
       title: `${labelMap[spec.type]} — ${spec.date}`,
       filename: `${labelMap[spec.type]}_${spec.date}`,
