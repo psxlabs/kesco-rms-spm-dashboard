@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="system">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KESCO RMS vs SPM Gap Dashboard</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --ok: #16a34a;
+    --warn: #dc2626;
+    --amber: #d97706;
+    --header-bg: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    --shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
+    --shadow-hover: 0 6px 18px rgba(37, 99, 235, 0.16);
+    --modal-backdrop: rgba(15, 23, 42, 0.62);
+    --track: #e2e8f0;
+  }
+
+  html[data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1e293b;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --border: #334155;
+    --primary: #3b82f6;
+    --primary-hover: #60a5fa;
+    --ok: #22c55e;
+    --warn: #f87171;
+    --amber: #fbbf24;
+    --header-bg: linear-gradient(135deg, #020617 0%, #172554 100%);
+    --shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+    --shadow-hover: 0 6px 20px rgba(59, 130, 246, 0.25);
+    --modal-backdrop: rgba(2, 6, 23, 0.78);
+    --track: #1e293b;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="system"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --ok: #22c55e;
+      --warn: #f87171;
+      --amber: #fbbf24;
+      --header-bg: linear-gradient(135deg, #020617 0%, #172554 100%);
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+      --shadow-hover: 0 6px 20px rgba(59, 130, 246, 0.25);
+      --modal-backdrop: rgba(2, 6, 23, 0.78);
+      --track: #1e293b;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 18px;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; }
+
+  .header {
+    background: var(--header-bg);
+    color: #fff;
+    padding: 20px 24px;
+    border-radius: 14px;
+    margin-bottom: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    box-shadow: var(--shadow);
+  }
+  .header h1 { margin: 0; font-size: 21px; font-weight: 700; }
+  .header .meta { font-size: 13px; color: #cbd5e1; margin-top: 5px; }
+  .header-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+  .theme-switch {
+    display: inline-flex;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .theme-btn {
+    background: transparent;
+    color: #e2e8f0;
+    border: none;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .theme-btn.active { background: #ffffff; color: #0f172a; }
+
+  .report-select {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .report-select option { color: #0f172a; background: #fff; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 6px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:hover { border-color: var(--primary); color: var(--primary); }
+  .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn-primary:hover { background: var(--primary-hover); color: #fff; }
+  .btn-header {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+  .btn-header:hover { background: rgba(255, 255, 255, 0.28); color: #fff; }
+  .btn-xs { padding: 3px 8px; font-size: 11px; border-radius: 6px; }
+
+  .hint-bar { font-size: 12px; color: var(--text-muted); margin: -8px 0 14px 4px; }
+
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .kpi {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 15px 17px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  }
+  .kpi:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--primary);
+  }
+  .kpi.ok { border-left-color: var(--ok); }
+  .kpi.warn { border-left-color: var(--warn); }
+  .kpi.amber { border-left-color: var(--amber); }
+  .kpi .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 700; }
+  .kpi .val { font-size: 26px; font-weight: 800; margin: 6px 0 3px; }
+  .kpi .sub { font-size: 12px; color: var(--text-muted); }
+  .kpi-actions { display: flex; gap: 5px; margin-top: 10px; flex-wrap: wrap; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 560px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .bar-row { grid-template-columns: 115px 1fr 110px !important; }
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+  .card-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+  .card-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .donut-wrap { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  .donut-slice { cursor: pointer; transition: opacity 0.15s; }
+  .donut-slice:hover { opacity: 0.8; }
+  .legend { list-style: none; padding: 0; margin: 0; font-size: 13px; flex: 1; min-width: 220px; }
+  .legend li {
+    margin: 6px 0;
+    padding: 6px 9px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .legend li:hover { background: var(--surface-2); }
+  .dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+
+  .bar-row {
+    display: grid;
+    grid-template-columns: 165px 1fr 165px;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .bar-row:hover { background: var(--surface-2); }
+  .bar-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .bar-track { background: var(--track); height: 13px; border-radius: 7px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 7px; }
+  .bar-val { text-align: right; font-size: 12px; }
+  .bar-val .sub { color: var(--text-muted); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { background: var(--surface-2); color: var(--text-muted); font-weight: 700; font-size: 12px; white-space: nowrap; }
+  td.num, th.num { text-align: right; }
+  tr.clickable-row { cursor: pointer; transition: background 0.12s; }
+  tr.clickable-row:hover { background: var(--surface-2); }
+  .cell-link {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 700;
+    transition: background 0.12s;
+  }
+  .cell-link:hover { background: var(--surface-2); text-decoration: underline; }
+  .ok { color: var(--ok); font-weight: 700; }
+  .warn { color: var(--warn); font-weight: 700; }
+  .muted { color: var(--text-muted); font-style: italic; }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--modal-backdrop);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 1000;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    width: min(1160px, 100%);
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 15px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: var(--surface-2);
+  }
+  .modal-title { font-size: 16px; font-weight: 700; margin: 0; }
+  .modal-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .modal-toolbar {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .search-input {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 13px;
+    min-width: 250px;
+    flex: 1;
+    max-width: 420px;
+  }
+  .modal-body { overflow: auto; padding: 0 20px 16px; flex: 1; }
+  .modal-foot {
+    padding: 10px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: var(--surface-2);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+    transition: all 0.2s ease;
+    z-index: 2000;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <h1>KESCO RMS vs SPM Recharge Gap Dashboard</h1>
+      <div class="meta" id="header-meta">Loading report...</div>
+    </div>
+    <div class="header-controls">
+      <select id="report-switcher" class="report-select" style="display:none;" title="Switch published report date"></select>
+      <button class="btn btn-header" onclick="copyShareLink()">Copy Share Link</button>
+      <button class="btn btn-header" onclick="exportFullWorkbook()">Full Report (.xlsx)</button>
+      <div class="theme-switch" role="group" aria-label="Theme">
+        <button class="theme-btn" data-set-theme="system" onclick="setTheme('system')">System</button>
+        <button class="theme-btn" data-set-theme="light" onclick="setTheme('light')">Day</button>
+        <button class="theme-btn" data-set-theme="dark" onclick="setTheme('dark')">Night</button>
+      </div>
+    </div>
+  </div>
+  <div class="hint-bar">
+    Tip: Click any KPI card, chart slice, division/channel bar, or table count to inspect the underlying records and download CSV or XLSX for that exact figure.
+  </div>
+
+  <div class="kpis" id="kpi-grid"></div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head">
+        <h2>Overall Match vs GAP Distribution</h2>
+        <div class="card-tools">
+          <button class="btn btn-xs" onclick="downloadSummaryTable('overview','csv')">CSV</button>
+          <button class="btn btn-xs" onclick="downloadSummaryTable('overview','xlsx')">XLSX</button>
+        </div>
+      </div>
+      <div class="donut-wrap" id="donut-section"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>MDM Master Status (for GAP Accounts/Meters)</h2>
+        <div class="card-tools">
+          <button class="btn btn-xs" onclick="downloadSummaryTable('mdm_status','csv')">CSV</button>
+          <button class="btn btn-xs" onclick="downloadSummaryTable('mdm_status','xlsx')">XLSX</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Payment Mode</th><th>Installation Status</th><th>Is Active</th><th class="num">Meters</th></tr>
+          </thead>
+          <tbody id="mdm-status-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head">
+        <h2>Division-wise GAP Distribution</h2>
+        <div class="card-tools">
+          <button class="btn btn-xs" onclick="downloadSummaryTable('div_summary','csv')">CSV</button>
+          <button class="btn btn-xs" onclick="downloadSummaryTable('div_summary','xlsx')">XLSX</button>
+        </div>
+      </div>
+      <div id="div-bars"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Payment Channel (RPT_TYP) GAP Distribution</h2>
+        <div class="card-tools">
+          <button class="btn btn-xs" onclick="downloadSummaryTable('ch_summary','csv')">CSV</button>
+          <button class="btn btn-xs" onclick="downloadSummaryTable('ch_summary','xlsx')">XLSX</button>
+        </div>
+      </div>
+      <div id="ch-bars"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Date-wise Summary</h2>
+      <div class="card-tools">
+        <button class="btn btn-xs" onclick="downloadSummaryTable('date_summary','csv')">CSV</button>
+        <button class="btn btn-xs" onclick="downloadSummaryTable('date_summary','xlsx')">XLSX</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>PAY_DT</th><th class="num">RMS Txns</th><th class="num">Matched</th>
+            <th class="num">GAP</th><th class="num">GAP %</th><th class="num">GAP Amount</th>
+            <th class="num">SPM Logs</th><th class="num">MDM Master</th><th class="num">Missing Master</th>
+          </tr>
+        </thead>
+        <tbody id="date-summary-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>GAP Records Missing in MDM Master (Preview — Top 50)</h2>
+      <div class="card-tools">
+        <button class="btn btn-xs" onclick="openModalByKey('missing_master')">View All</button>
+        <button class="btn btn-xs" onclick="downloadDatasetKey('missing_master','csv')">CSV</button>
+        <button class="btn btn-xs" onclick="downloadDatasetKey('missing_master','xlsx')">XLSX</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>PAY_DT</th><th>Division</th><th>ACCT_ID</th><th>Consumer Name</th>
+            <th>SERIAL_NBR</th><th class="num">Amount</th><th>Request ID</th>
+          </tr>
+        </thead>
+        <tbody id="missing-preview-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Drill-Down Interactive Modal -->
+<div class="modal-backdrop" id="drill-modal" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="modal-title">Records</div>
+        <div class="modal-sub" id="modal-sub"></div>
+      </div>
+      <button class="btn" onclick="closeModal()">Close</button>
+    </div>
+    <div class="modal-toolbar">
+      <input type="text" id="modal-search" class="search-input" placeholder="Search ACCT_ID, meter, division, name, request ID..." oninput="filterModalRows()">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" onclick="exportModal('csv')">Download CSV</button>
+        <button class="btn btn-primary" onclick="exportModal('xlsx')">Download XLSX</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <table>
+        <thead id="modal-thead"></thead>
+        <tbody id="modal-tbody"></tbody>
+      </table>
+    </div>
+    <div class="modal-foot">
+      <span id="modal-page-info"></span>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-xs" id="btn-prev" onclick="changePage(-1)">Prev</button>
+        <button class="btn btn-xs" id="btn-next" onclick="changePage(1)">Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="manifest.js"></script>
+<script>
+let CURRENT_DATA = null;
+let MODAL_STATE = { title: '', filename: 'export', cols: [], allRows: [], filteredRows: [], page: 1, pageSize: 100 };
+
+const TEXT_ID_COLS = new Set([
+  'ACCT_ID', 'RECP_NO', 'EXT_REFERENCE_ID', 'EXT_TRANSMIT_ID',
+  'COMBINED_REQUEST_ID', 'SERIAL_NBR', 'consumer_no', 'meter_id',
+  'translogid', 'transsessionid'
+]);
+const NUMERIC_COLS = new Set([
+  'TOTAL_AMT', 'SANCTION_LOAD_KW', 'GAP_Amount_INR', 'GAP_Count',
+  'Filtered_RMS', 'Matched_SPM', 'GAP_Percent', 'Share_Percent',
+  'SPM_Log_Rows', 'Master_Meters_Found', 'Missing_In_Master', 'Meter_Count'
+]);
+
+function setTheme(mode) {
+  document.documentElement.setAttribute('data-theme', mode);
+  try { localStorage.setItem('kesco_dash_theme', mode); } catch (e) {}
+  document.querySelectorAll('.theme-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-set-theme') === mode);
+  });
+}
+
+(function initTheme() {
+  let saved = 'system';
+  try { saved = localStorage.getItem('kesco_dash_theme') || 'system'; } catch (e) {}
+  setTheme(saved);
+})();
+
+function esc(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function fmtNum(n) { return Number(n || 0).toLocaleString('en-IN'); }
+function fmtInr(n) {
+  return Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function sanitizeFile(name) {
+  return String(name || 'export').replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/_+/g, '_');
+}
+
+function colIndex(ds, colName) {
+  return (ds && ds.cols) ? ds.cols.indexOf(colName) : -1;
+}
+
+function sumAmount(cols, rows) {
+  const idx = cols.indexOf('TOTAL_AMT');
+  if (idx === -1) return null;
+  let total = 0;
+  for (const r of rows) {
+    const v = parseFloat(String(r[idx] || '').replace(/,/g, ''));
+    if (!isNaN(v)) total += v;
+  }
+  return total;
+}
+
+function downloadCsv(filename, cols, rows) {
+  const escapeCell = (v) => {
+    const s = String(v ?? '');
+    if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  };
+  const lines = [cols.map(escapeCell).join(',')];
+  for (const r of rows) lines.push(r.map(escapeCell).join(','));
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  triggerBlobDownload(blob, sanitizeFile(filename) + '.csv');
+  showToast(`Downloaded ${rows.length.toLocaleString('en-IN')} rows (.csv)`);
+}
+
+function buildSheetFromAoa(cols, rows) {
+  const aoa = [cols, ...rows.map(r => r.map((v, ci) => {
+    const cName = cols[ci];
+    if (TEXT_ID_COLS.has(cName)) return String(v ?? '');
+    if (NUMERIC_COLS.has(cName) && v !== '' && v !== null && v !== undefined) {
+      const num = Number(String(v).replace(/,/g, ''));
+      if (!isNaN(num)) return num;
+    }
+    return v ?? '';
+  }))];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  for (let c = 0; c < cols.length; c++) {
+    if (TEXT_ID_COLS.has(cols[c])) {
+      for (let r = 1; r < aoa.length; r++) {
+        const addr = XLSX.utils.encode_cell({ r, c });
+        if (ws[addr]) { ws[addr].t = 's'; ws[addr].z = '@'; }
+      }
+    }
+  }
+  ws['!cols'] = cols.map((c, ci) => {
+    let maxLen = String(c).length;
+    for (let i = 0; i < Math.min(rows.length, 200); i++) {
+      maxLen = Math.max(maxLen, String(rows[i][ci] ?? '').length);
+    }
+    return { wch: Math.min(Math.max(maxLen + 3, 12), 42) };
+  });
+  return ws;
+}
+
+function downloadXlsx(filename, cols, rows, sheetName = 'Data') {
+  if (typeof XLSX === 'undefined') {
+    showToast('XLSX library offline — downloading CSV instead.');
+    downloadCsv(filename, cols, rows);
+    return;
+  }
+  const wb = XLSX.utils.book_new();
+  const ws = buildSheetFromAoa(cols, rows);
+  XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
+  XLSX.writeFile(wb, sanitizeFile(filename) + '.xlsx');
+  showToast(`Downloaded ${rows.length.toLocaleString('en-IN')} rows (.xlsx)`);
+}
+
+function triggerBlobDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function getSubset(spec) {
+  const ds = CURRENT_DATA.datasets;
+  const tag = CURRENT_DATA.meta.date_tag;
+
+  if (spec.type === 'rms_all') {
+    return { title: `All Filtered RMS Transactions (${tag})`, filename: `RMS_All_${tag}`, cols: ds.rms_all.cols, rows: ds.rms_all.rows };
+  }
+  if (spec.type === 'matched') {
+    const idx = colIndex(ds.rms_all, 'STATUS');
+    const rows = ds.rms_all.rows.filter(r => r[idx] === 'Matched');
+    return { title: `Matched in SPM (${tag})`, filename: `Matched_SPM_${tag}`, cols: ds.rms_all.cols, rows };
+  }
+  if (spec.type === 'gap') {
+    return { title: `GAP Records — Not Found in SPM (${tag})`, filename: `GAP_Found_${tag}`, cols: ds.gap.cols, rows: ds.gap.rows };
+  }
+  if (spec.type === 'spm_logs') {
+    return { title: `SPM Logs Fetched (${tag})`, filename: `GAP_SPM_Logs_${tag}`, cols: ds.spm_logs.cols, rows: ds.spm_logs.rows };
+  }
+  if (spec.type === 'gap_log_yes' || spec.type === 'gap_log_no') {
+    const idx = colIndex(ds.gap, 'SPM_LOG_FOUND');
+    const target = spec.type === 'gap_log_yes' ? 'Yes' : 'No';
+    const rows = ds.gap.rows.filter(r => r[idx] === target);
+    const label = target === 'Yes' ? 'GAP Records Found in SPM Logs' : 'GAP Records Without SPM Log';
+    return { title: `${label} (${tag})`, filename: `GAP_Log_${target}_${tag}`, cols: ds.gap.cols, rows };
+  }
+  if (spec.type === 'master_meters') {
+    return { title: `MDM Master Meters Found (${tag})`, filename: `MDM_Master_Meters_${tag}`, cols: ds.master_meters.cols, rows: ds.master_meters.rows };
+  }
+  if (spec.type === 'missing_master') {
+    return { title: `GAP Records Missing in MDM Master (${tag})`, filename: `Missing_In_Master_${tag}`, cols: ds.missing_master.cols, rows: ds.missing_master.rows };
+  }
+  if (spec.type === 'blank_ext_gap') {
+    const idx = colIndex(ds.gap, 'EXT_REFERENCE_ID');
+    const rows = ds.gap.rows.filter(r => !String(r[idx] || '').trim());
+    return { title: `GAP Records with Blank EXT_REFERENCE_ID (${tag})`, filename: `GAP_Blank_ExtRef_${tag}`, cols: ds.gap.cols, rows };
+  }
+  if (spec.type === 'dummy_meter_gap') {
+    const idx = colIndex(ds.gap, 'SERIAL_NBR');
+    const rows = ds.gap.rows.filter(r => String(r[idx] || '').trim().toUpperCase() === 'GE0000000');
+    return { title: `GAP Records with Dummy Meter GE0000000 (${tag})`, filename: `GAP_Dummy_Meter_${tag}`, cols: ds.gap.cols, rows };
+  }
+  if (spec.type === 'division') {
+    const idx = colIndex(ds.gap, 'DIV_NAME');
+    const rows = ds.gap.rows.filter(r => (String(r[idx] || '').trim() || 'UNKNOWN') === spec.value);
+    return { title: `Division GAP: ${spec.value} (${tag})`, filename: `GAP_Div_${spec.value}_${tag}`, cols: ds.gap.cols, rows };
+  }
+  if (spec.type === 'channel') {
+    const idx = colIndex(ds.gap, 'RPT_TYP');
+    const rows = ds.gap.rows.filter(r => (String(r[idx] || '').trim() || 'BLANK') === spec.value);
+    return { title: `Channel GAP: ${spec.value} (${tag})`, filename: `GAP_Channel_${spec.value}_${tag}`, cols: ds.gap.cols, rows };
+  }
+  if (spec.type === 'mdm_status') {
+    const iPm = colIndex(ds.master_meters, 'payment_mode');
+    const iIs = colIndex(ds.master_meters, 'installation_status');
+    const iIa = colIndex(ds.master_meters, 'is_active');
+    const norm = v => (String(v || '').trim() || 'N/A');
+    const rows = ds.master_meters.rows.filter(
+      r => norm(r[iPm]) === spec.pm && norm(r[iIs]) === spec.is && norm(r[iIa]) === spec.ia
+    );
+    return {
+      title: `MDM Master: ${spec.pm} | ${spec.is} | Active=${spec.ia}`,
+      filename: `MDM_Status_${spec.pm}_${spec.is}_${tag}`,
+      cols: ds.master_meters.cols,
+      rows
+    };
+  }
+  if (spec.type === 'date_rms' || spec.type === 'date_matched' || spec.type === 'date_gap') {
+    const iDt = colIndex(ds.rms_all, 'PAY_DATE');
+    const iSt = colIndex(ds.rms_all, 'STATUS');
+    const rows = ds.rms_all.rows.filter(r => {
+      if (r[iDt] !== spec.date) return false;
+      if (spec.type === 'date_matched') return r[iSt] === 'Matched';
+      if (spec.type === 'date_gap') return r[iSt] === 'GAP';
+      return true;
+    });
+    const labelMap = { date_rms: 'Filtered RMS', date_matched: 'Matched in SPM', date_gap: 'GAP Records' };
+    return {
+      title: `${labelMap[spec.type]} — ${spec.date}`,
+      filename: `${labelMap[spec.type]}_${spec.date}`,
+      cols: ds.rms_all.cols,
+      rows
+    };
+  }
+  if (spec.type === 'date_missing') {
+    const iDt = colIndex(ds.missing_master, 'PAY_DATE');
+    const rows = ds.missing_master.rows.filter(r => r[iDt] === spec.date);
+    return {
+      title: `Missing in MDM Master — ${spec.date}`,
+      filename: `Missing_In_Master_${spec.date}`,
+      cols: ds.missing_master.cols,
+      rows
+    };
+  }
+  return { title: 'Records', filename: 'export', cols: [], rows: [] };
+}
+
+function openModal(spec) {
+  const sub = getSubset(spec);
+  MODAL_STATE = {
+    title: sub.title,
+    filename: sub.filename,
+    cols: sub.cols,
+    allRows: sub.rows,
+    filteredRows: sub.rows,
+    page: 1,
+    pageSize: 100
+  };
+  document.getElementById('modal-search').value = '';
+  document.getElementById('modal-title').textContent = sub.title;
+  renderModalTable();
+  document.getElementById('drill-modal').classList.add('open');
+}
+
+function openModalByKey(type) { openModal({ type }); }
+
+function downloadDatasetKey(type, format, ev) {
+  if (ev) ev.stopPropagation();
+  const sub = getSubset({ type });
+  if (format === 'xlsx') downloadXlsx(sub.filename, sub.cols, sub.rows);
+  else downloadCsv(sub.filename, sub.cols, sub.rows);
+}
+
+function closeModal() { document.getElementById('drill-modal').classList.remove('open'); }
+
+function filterModalRows() {
+  const q = document.getElementById('modal-search').value.trim().toLowerCase();
+  MODAL_STATE.filteredRows = !q
+    ? MODAL_STATE.allRows
+    : MODAL_STATE.allRows.filter(r => r.some(cell => String(cell).toLowerCase().includes(q)));
+  MODAL_STATE.page = 1;
+  renderModalTable();
+}
+
+function changePage(delta) {
+  const totalPages = Math.max(1, Math.ceil(MODAL_STATE.filteredRows.length / MODAL_STATE.pageSize));
+  MODAL_STATE.page = Math.min(totalPages, Math.max(1, MODAL_STATE.page + delta));
+  renderModalTable();
+}
+
+function renderModalTable() {
+  const { cols, filteredRows, page, pageSize } = MODAL_STATE;
+  const total = filteredRows.length;
+  const amt = sumAmount(cols, filteredRows);
+  document.getElementById('modal-sub').textContent =
+    `${fmtNum(total)} record(s)` + (amt !== null ? `  |  Total Amount: ₹${fmtInr(amt)}` : '');
+
+  document.getElementById('modal-thead').innerHTML =
+    '<tr>' + cols.map(c => `<th>${esc(c)}</th>`).join('') + '</tr>';
+
+  const start = (page - 1) * pageSize;
+  const slice = filteredRows.slice(start, start + pageSize);
+
+  if (!slice.length) {
+    document.getElementById('modal-tbody').innerHTML =
+      `<tr><td colspan="${Math.max(cols.length, 1)}" class="muted">No matching records.</td></tr>`;
+  } else {
+    document.getElementById('modal-tbody').innerHTML = slice.map(r =>
+      '<tr>' + r.map((v, i) => `<td class="${cols[i] === 'TOTAL_AMT' ? 'num' : ''}">${esc(v)}</td>`).join('') + '</tr>'
+    ).join('');
+  }
+
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  document.getElementById('modal-page-info').textContent =
+    total ? `Showing ${start + 1}–${Math.min(start + pageSize, total)} of ${fmtNum(total)} (Page ${page}/${totalPages})` : '0 records';
+  document.getElementById('btn-prev').disabled = page <= 1;
+  document.getElementById('btn-next').disabled = page >= totalPages;
+}
+
+function exportModal(format) {
+  const { filename, cols, filteredRows } = MODAL_STATE;
+  if (format === 'xlsx') downloadXlsx(filename, cols, filteredRows);
+  else downloadCsv(filename, cols, filteredRows);
+}
+
+function getSummaryTableData(key) {
+  const k = CURRENT_DATA.kpi;
+  const t = CURRENT_DATA.tables;
+  const tag = CURRENT_DATA.meta.date_tag;
+
+  if (key === 'overview') {
+    return {
+      filename: `Executive_Summary_${tag}`,
+      cols: ['Metric', 'Value'],
+      rows: [
+        ['Report Period (PAY_DT)', CURRENT_DATA.meta.date_tag],
+        ['Source RMS File', CURRENT_DATA.meta.csv_name],
+        ['Generated At', CURRENT_DATA.meta.generated_at],
+        ['Total RMS Transactions', k.total_rms],
+        ['Matched in SPM', k.total_matched],
+        ['GAP (Not in SPM)', k.total_gap],
+        ['Match Rate (%)', k.match_pct],
+        ['GAP Rate (%)', k.gap_pct],
+        ['Total RMS Amount (INR)', k.total_rms_amt],
+        ['Matched Amount (INR)', k.matched_amt],
+        ['GAP Amount (INR)', k.gap_amt],
+        ['GAP IDs Found in SPM Logs', k.gap_ids_in_log],
+        ['GAP IDs Without SPM Log', k.gap_ids_no_log],
+        ['Total SPM Log Rows', k.spm_log_rows],
+        ['MDM Master Meters Found', k.meters_found_rows],
+        ['Missing in MDM Master', k.missing_master_count],
+        ['Blank EXT_REFERENCE_ID in GAP', k.blank_ext_in_gap],
+        ['Dummy Meter (GE0000000) in GAP', k.dummy_meter_count]
+      ]
+    };
+  }
+  const map = {
+    date_summary: {
+      filename: `Date_Wise_Summary_${tag}`,
+      cols: ['Date', 'Filtered_RMS', 'Matched_SPM', 'GAP_Count', 'GAP_Percent', 'GAP_Amount_INR', 'SPM_Log_Rows', 'Master_Meters_Found', 'Missing_In_Master'],
+      arr: t.date_summary
+    },
+    div_summary: {
+      filename: `Division_Wise_GAP_${tag}`,
+      cols: ['Division_Name', 'GAP_Count', 'Share_Percent', 'GAP_Amount_INR'],
+      arr: t.div_summary
+    },
+    ch_summary: {
+      filename: `Channel_Wise_GAP_${tag}`,
+      cols: ['Channel_RPT_TYP', 'GAP_Count', 'Share_Percent', 'GAP_Amount_INR'],
+      arr: t.ch_summary
+    },
+    mdm_status: {
+      filename: `MDM_Master_Status_${tag}`,
+      cols: ['payment_mode', 'installation_status', 'is_active', 'Meter_Count'],
+      arr: t.mdm_status
+    }
+  };
+  const cfg = map[key];
+  return {
+    filename: cfg.filename,
+    cols: cfg.cols,
+    rows: cfg.arr.map(obj => cfg.cols.map(c => obj[c]))
+  };
+}
+
+function downloadSummaryTable(key, format) {
+  const tbl = getSummaryTableData(key);
+  if (format === 'xlsx') downloadXlsx(tbl.filename, tbl.cols, tbl.rows);
+  else downloadCsv(tbl.filename, tbl.cols, tbl.rows);
+}
+
+function exportFullWorkbook() {
+  if (typeof XLSX === 'undefined') {
+    showToast('XLSX library offline — use individual CSV buttons.');
+    return;
+  }
+  const wb = XLSX.utils.book_new();
+  const tag = CURRENT_DATA.meta.date_tag;
+  const summaryKeys = [
+    ['overview', 'Executive_Summary'],
+    ['date_summary', 'Date_Wise_Summary'],
+    ['div_summary', 'Division_Wise_GAP'],
+    ['ch_summary', 'Channel_Wise_GAP'],
+    ['mdm_status', 'MDM_Master_Status']
+  ];
+  for (const [k, sName] of summaryKeys) {
+    const tbl = getSummaryTableData(k);
+    XLSX.utils.book_append_sheet(wb, buildSheetFromAoa(tbl.cols, tbl.rows), sName);
+  }
+  const ds = CURRENT_DATA.datasets;
+  const dataSheets = [
+    [ds.gap, 'GAP_Found'],
+    [ds.spm_logs, 'SPM_Logs'],
+    [ds.master_meters, 'MDM_Master'],
+    [ds.missing_master, 'Missing_In_Master']
+  ];
+  for (const [d, sName] of dataSheets) {
+    XLSX.utils.book_append_sheet(wb, buildSheetFromAoa(d.cols, d.rows), sName);
+  }
+  XLSX.writeFile(wb, sanitizeFile(`KESCO_RMS_vs_SPM_Full_Report_${tag}`) + '.xlsx');
+  showToast('Full multi-sheet Excel report downloaded.');
+}
+
+async function copyShareLink() {
+  const reportId = CURRENT_DATA?.meta?.report_id || '';
+  let shareUrl = window.location.href;
+  if (window.location.protocol === 'file:' && CURRENT_DATA?.meta?.live_base_url) {
+    shareUrl = `${CURRENT_DATA.meta.live_base_url}?report=${encodeURIComponent(reportId)}`;
+  } else if (reportId) {
+    const u = new URL(window.location.href);
+    u.searchParams.set('report', reportId);
+    shareUrl = u.toString();
+  }
+  try {
+    await navigator.clipboard.writeText(shareUrl);
+    showToast('Shareable link copied to clipboard!');
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = shareUrl;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('Shareable link copied!');
+  }
+}
+
+function renderDashboard(data) {
+  CURRENT_DATA = data;
+  const k = data.kpi;
+  const t = data.tables;
+  const m = data.meta;
+
+  document.title = `KESCO RMS vs SPM Gap — ${m.date_tag}`;
+  document.getElementById('header-meta').innerHTML =
+    `Period (PAY_DT): <strong>${esc(m.date_tag)}</strong> &nbsp;|&nbsp; Source: ${esc(m.csv_name)} &nbsp;|&nbsp; Updated: ${esc(m.generated_at)}` +
+    (m.pii_masked ? ' &nbsp;|&nbsp; <em>Consumer PII Masked</em>' : '');
+
+  const kpiCards = [
+    {
+      cls: '',
+      label: 'Total RMS Txns (Genus)',
+      val: fmtNum(k.total_rms),
+      sub: `Amount: ₹${fmtInr(k.total_rms_amt)}`,
+      key: 'rms_all'
+    },
+    {
+      cls: 'ok',
+      label: 'Matched in SPM',
+      val: fmtNum(k.total_matched),
+      sub: `${k.match_pct.toFixed(2)}% &nbsp;|&nbsp; ₹${fmtInr(k.matched_amt)}`,
+      key: 'matched'
+    },
+    {
+      cls: 'warn',
+      label: 'GAP (Not in SPM)',
+      val: fmtNum(k.total_gap),
+      sub: `${k.gap_pct.toFixed(2)}% &nbsp;|&nbsp; ₹${fmtInr(k.gap_amt)}`,
+      key: 'gap'
+    },
+    {
+      cls: 'amber',
+      label: 'SPM Logs Hits',
+      val: `${fmtNum(k.gap_ids_in_log)} / ${fmtNum(k.unique_gap_ids)}`,
+      sub: `No Log: ${fmtNum(k.gap_ids_no_log)} IDs &nbsp;|&nbsp; ${fmtNum(k.spm_log_rows)} log rows`,
+      key: 'spm_logs',
+      extraBtns: `
+        <button class="btn btn-xs" onclick="event.stopPropagation();openModal({type:'gap_log_yes'})">Logged (${fmtNum(k.gap_ids_in_log)})</button>
+        <button class="btn btn-xs" onclick="event.stopPropagation();openModal({type:'gap_log_no'})">No Log (${fmtNum(k.gap_ids_no_log)})</button>
+      `
+    },
+    {
+      cls: 'warn',
+      label: 'Missing in MDM Master',
+      val: fmtNum(k.missing_master_count),
+      sub: `Found in MDM Master: ${fmtNum(k.meters_found_rows)}`,
+      key: 'missing_master',
+      extraBtns: `
+        <button class="btn btn-xs" onclick="event.stopPropagation();openModal({type:'master_meters'})">Found (${fmtNum(k.meters_found_rows)})</button>
+      `
+    }
+  ];
+
+  document.getElementById('kpi-grid').innerHTML = kpiCards.map(c => `
+    <div class="kpi ${c.cls}" onclick="openModalByKey('${c.key}')">
+      <div class="lbl">${c.label}</div>
+      <div class="val">${c.val}</div>
+      <div class="sub">${c.sub}</div>
+      <div class="kpi-actions">
+        <button class="btn btn-xs" onclick="downloadDatasetKey('${c.key}','csv',event)">CSV</button>
+        <button class="btn btn-xs" onclick="downloadDatasetKey('${c.key}','xlsx',event)">XLSX</button>
+        ${c.extraBtns || ''}
+      </div>
+    </div>
+  `).join('');
+
+  const radius = 66;
+  const circ = 2 * Math.PI * radius;
+  const matchDash = circ * (k.match_pct / 100);
+  const gapDash = circ - matchDash;
+  document.getElementById('donut-section').innerHTML = `
+    <svg width="170" height="170" viewBox="0 0 170 170">
+      <circle cx="85" cy="85" r="${radius}" fill="none" stroke="var(--track)" stroke-width="22"></circle>
+      <circle class="donut-slice" onclick="openModalByKey('matched')" cx="85" cy="85" r="${radius}" fill="none" stroke="var(--ok)" stroke-width="22"
+        stroke-dasharray="${matchDash.toFixed(2)} ${circ.toFixed(2)}" transform="rotate(-90 85 85)"></circle>
+      <circle class="donut-slice" onclick="openModalByKey('gap')" cx="85" cy="85" r="${radius}" fill="none" stroke="var(--warn)" stroke-width="22"
+        stroke-dasharray="${gapDash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="-${matchDash.toFixed(2)}" transform="rotate(-90 85 85)"></circle>
+      <text x="85" y="82" text-anchor="middle" font-size="20" font-weight="800" fill="var(--text)">${k.match_pct.toFixed(1)}%</text>
+      <text x="85" y="100" text-anchor="middle" font-size="11" fill="var(--text-muted)">Matched</text>
+    </svg>
+    <ul class="legend">
+      <li onclick="openModalByKey('matched')"><span class="dot" style="background:var(--ok)"></span> Matched in SPM: <strong>${fmtNum(k.total_matched)}</strong> (${k.match_pct.toFixed(2)}%)</li>
+      <li onclick="openModalByKey('gap')"><span class="dot" style="background:var(--warn)"></span> GAP (Not Found): <strong>${fmtNum(k.total_gap)}</strong> (${k.gap_pct.toFixed(2)}%)</li>
+      <li onclick="openModalByKey('blank_ext_gap')"><span class="dot" style="background:var(--amber)"></span> Blank EXT_REFERENCE_ID in GAP: <strong>${fmtNum(k.blank_ext_in_gap)}</strong></li>
+      <li onclick="openModalByKey('dummy_meter_gap')"><span class="dot" style="background:#64748b"></span> Dummy Meter (GE0000000) in GAP: <strong>${fmtNum(k.dummy_meter_count)}</strong></li>
+    </ul>
+  `;
+
+  const mdmBody = document.getElementById('mdm-status-body');
+  if (!t.mdm_status.length) {
+    mdmBody.innerHTML = '<tr><td colspan="4" class="muted">No records in MDM Master.</td></tr>';
+  } else {
+    mdmBody.innerHTML = t.mdm_status.map(r => `
+      <tr class="clickable-row" onclick='openModal(${JSON.stringify({ type: "mdm_status", pm: r.payment_mode, is: r.installation_status, ia: r.is_active })})'>
+        <td>${esc(r.payment_mode)}</td>
+        <td>${esc(r.installation_status)}</td>
+        <td>${esc(r.is_active)}</td>
+        <td class="num"><strong>${fmtNum(r.Meter_Count)}</strong></td>
+      </tr>
+    `).join('');
+  }
+
+  const renderBars = (containerId, list, labelKey, specType, color) => {
+    const el = document.getElementById(containerId);
+    if (!list.length) {
+      el.innerHTML = '<p class="muted">No GAP records to display.</p>';
+      return;
+    }
+    const top = list.slice(0, 15);
+    const maxVal = Math.max(...top.map(x => x.GAP_Count), 1);
+    el.innerHTML = top.map(row => {
+      const pct = Math.max((row.GAP_Count / maxVal) * 100, 2);
+      const val = row[labelKey];
+      return `
+        <div class="bar-row" onclick='openModal(${JSON.stringify({ type: specType, value: val })})' title="Click to inspect & download ${esc(val)}">
+          <div class="bar-label">${esc(val)}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${color};"></div></div>
+          <div class="bar-val"><strong>${fmtNum(row.GAP_Count)}</strong> <span class="sub">(₹${fmtInr(row.GAP_Amount_INR)})</span></div>
+        </div>
+      `;
+    }).join('');
+  };
+  renderBars('div-bars', t.div_summary, 'Division_Name', 'division', 'var(--primary)');
+  renderBars('ch-bars', t.ch_summary, 'Channel_RPT_TYP', 'channel', 'var(--amber)');
+
+  document.getElementById('date-summary-body').innerHTML = t.date_summary.map(r => `
+    <tr>
+      <td><strong>${esc(r.Date)}</strong></td>
+      <td class="num"><span class="cell-link" onclick='openModal(${JSON.stringify({ type: "date_rms", date: r.Date })})'>${fmtNum(r.Filtered_RMS)}</span></td>
+      <td class="num"><span class="cell-link ok" onclick='openModal(${JSON.stringify({ type: "date_matched", date: r.Date })})'>${fmtNum(r.Matched_SPM)}</span></td>
+      <td class="num"><span class="cell-link warn" onclick='openModal(${JSON.stringify({ type: "date_gap", date: r.Date })})'>${fmtNum(r.GAP_Count)}</span></td>
+      <td class="num">${r.GAP_Percent.toFixed(2)}%</td>
+      <td class="num">₹${fmtInr(r.GAP_Amount_INR)}</td>
+      <td class="num"><span class="cell-link" onclick="openModalByKey('spm_logs')">${fmtNum(r.SPM_Log_Rows)}</span></td>
+      <td class="num"><span class="cell-link" onclick="openModalByKey('master_meters')">${fmtNum(r.Master_Meters_Found)}</span></td>
+      <td class="num"><span class="cell-link warn" onclick='openModal(${JSON.stringify({ type: "date_missing", date: r.Date })})'>${fmtNum(r.Missing_In_Master)}</span></td>
+    </tr>
+  `).join('');
+
+  const missDs = data.datasets.missing_master;
+  const missBody = document.getElementById('missing-preview-body');
+  if (!missDs.rows.length) {
+    missBody.innerHTML = '<tr><td colspan="7" class="ok">All GAP meters/accounts are present in MDM Master.</td></tr>';
+  } else {
+    const idxPay = colIndex(missDs, 'PAY_DT');
+    const idxDiv = colIndex(missDs, 'DIV_NAME');
+    const idxAcct = colIndex(missDs, 'ACCT_ID');
+    const idxName = colIndex(missDs, 'NAME');
+    const idxSer = colIndex(missDs, 'SERIAL_NBR');
+    const idxAmt = colIndex(missDs, 'TOTAL_AMT');
+    const idxReq = colIndex(missDs, 'COMBINED_REQUEST_ID');
+    missBody.innerHTML = missDs.rows.slice(0, 50).map(r => `
+      <tr class="clickable-row" onclick="openModalByKey('missing_master')">
+        <td>${esc(r[idxPay])}</td>
+        <td>${esc(r[idxDiv])}</td>
+        <td>${esc(r[idxAcct])}</td>
+        <td>${esc(r[idxName])}</td>
+        <td>${esc(r[idxSer])}</td>
+        <td class="num">₹${fmtInr(parseFloat(String(r[idxAmt] || 0).replace(/,/g, '')) || 0)}</td>
+        <td>${esc(r[idxReq])}</td>
+      </tr>
+    `).join('');
+  }
+}
+
+function loadReportById(reportId) {
+  const list = window.REPORT_MANIFEST || [];
+  const entry = list.find(x => x.id === reportId) || list[0];
+  if (!entry) return;
+
+  const oldScript = document.getElementById('dynamic-report-script');
+  if (oldScript) oldScript.remove();
+
+  window.DASHBOARD_DATA = null;
+  const s = document.createElement('script');
+  s.id = 'dynamic-report-script';
+  s.src = entry.file + '?v=' + encodeURIComponent(entry.generated_at || Date.now());
+  s.onload = () => {
+    if (window.DASHBOARD_DATA) {
+      renderDashboard(window.DASHBOARD_DATA);
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.set('report', entry.id);
+        window.history.replaceState({}, '', u.toString());
+      } catch (e) {}
+    }
+  };
+  s.onerror = () => {
+    document.getElementById('header-meta').textContent = 'Failed to load report file: ' + entry.file;
+  };
+  document.body.appendChild(s);
+}
+
+(function bootstrap() {
+  if (window.DASHBOARD_DATA && !window.REPORT_MANIFEST) {
+    renderDashboard(window.DASHBOARD_DATA);
+    return;
+  }
+  const list = window.REPORT_MANIFEST || [];
+  if (!list.length) {
+    document.getElementById('header-meta').textContent = 'No published reports found in manifest.';
+    return;
+  }
+  const switcher = document.getElementById('report-switcher');
+  switcher.style.display = 'inline-block';
+  switcher.innerHTML = list.map(item =>
+    `<option value="${esc(item.id)}">${esc(item.label)} (GAP: ${fmtNum(item.gap)})</option>`
+  ).join('');
+
+  const params = new URLSearchParams(window.location.search);
+  const reqId = params.get('report');
+  const initial = list.find(x => x.id === reqId) || list[0];
+  switcher.value = initial.id;
+  switcher.onchange = () => loadReportById(switcher.value);
+  loadReportById(initial.id);
+})();
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal();
+});
+</script>
+</body>
+</html>
