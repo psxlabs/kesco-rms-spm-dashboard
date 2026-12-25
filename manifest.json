@@ -1,5 +1,13 @@
 [
   {
+    "id": "December_Upto_24-12-2026",
+    "label": "December_Upto_24-12-2026",
+    "file": "data/report_December_Upto_24-12-2026.js",
+    "generated_at": "25-12-2026 05:08 PM",
+    "total_rms": 160205,
+    "gap": 1684
+  },
+  {
     "id": "December_Upto_23-12-2026",
     "label": "December_Upto_23-12-2026",
     "file": "data/report_December_Upto_23-12-2026.js",
